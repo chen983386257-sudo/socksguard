@@ -3,7 +3,7 @@
 # (TrollStore-style entitlements), and packages it as SocksGuard.tipa.
 #
 # Requirements on the Mac:
-#   brew install xcodegen ldid
+#   brew install xcodegen ldid-procursus
 #   Xcode (any recent version) with command line tools
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -35,26 +35,24 @@ if [ ! -d "$APP" ]; then
 fi
 
 # Sign a binary with entitlements and VERIFY they were embedded.
-# brew's ldid (saurik lineage) has been observed to silently embed empty
-# entitlements, so fall back to Apple's codesign in ad-hoc mode and fail
-# the build loudly if neither worked. TrollStore accepts ad-hoc signatures.
+# Dumps are printed to the log so a silent bad signature can never ship.
+# brew's "ldid" (saurik 2.1.5) silently embeds empty entitlements with
+# -S<path>; ldid-procursus is the fork the TrollStore community uses.
 sign_with_entitlements() {
-    local ents="$1" bin="$2"
-    local ents_backup; ents_backup=$(mktemp /tmp/ents.XXXXXX.plist)
-    cp "$ents" "$ents_backup"
+    local ents="$1" bin="$2" dump
+    dump=$(mktemp)
 
-    ldid -S"$ents_backup" "$bin" 2>/dev/null || true
-    if ldid -e "$bin" 2>/dev/null | grep -q packet-tunnel-provider; then
-        echo "    signed with ldid: $(basename "$bin")"
-        return 0
-    fi
+    ldid -S"$ents" "$bin"
+    ldid -e "$bin" >"$dump" 2>/dev/null || true
+    echo "--- ldid -e $(basename "$bin"):"; cat "$dump"
+    grep -q packet-tunnel-provider "$dump" && return 0
 
-    echo "    ldid left empty entitlements on $(basename "$bin"), using codesign ad-hoc"
-    codesign --force --sign - --entitlements "$ents_backup" "$bin"
-    if codesign -d --entitlements - --xml "$bin" 2>/dev/null | grep -q packet-tunnel-provider; then
-        echo "    signed with codesign: $(basename "$bin")"
-        return 0
-    fi
+    echo "--- ldid failed, retrying with codesign ad-hoc"
+    codesign --force --sign - --entitlements "$ents" "$bin"
+    codesign -d --entitlements - --xml "$bin" >"$dump" 2>/dev/null || true
+    echo "--- codesign -d --entitlements:"; cat "$dump"
+    grep -q packet-tunnel-provider "$dump" && return 0
+
     echo "error: could not embed entitlements into $bin"
     exit 1
 }
