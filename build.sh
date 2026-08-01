@@ -57,6 +57,11 @@ sign_with_entitlements() {
     exit 1
 }
 
+echo "==> DEBUG: entitlements files as seen on the runner"
+ls -la entitlements/
+cat entitlements/SocksGuardTunnel.entitlements
+plutil -p entitlements/SocksGuardTunnel.entitlements || true
+
 echo "==> Signing (nested binaries first)"
 # Embedded frameworks, if any (HevSocks5Tunnel is currently linked statically,
 # so usually none — keep this for future-proofing)

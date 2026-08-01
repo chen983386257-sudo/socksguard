@@ -22,8 +22,9 @@ targets:
     platform: iOS
     sources:
       - path: Sources/App
-    entitlements:
-      path: entitlements/SocksGuard.entitlements
+    # NOTE: no `entitlements:` key here on purpose. The build is unsigned and
+    # build.sh signs with ldid/codesign afterwards; letting XcodeGen reference
+    # the entitlements files risks it overwriting them with an empty dict.
     dependencies:
       - target: SocksGuardTunnel
     settings:
@@ -37,8 +38,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources/Tunnel
-    entitlements:
-      path: entitlements/SocksGuardTunnel.entitlements
+    # See note above — entitlements are applied by build.sh, not Xcode.
     dependencies:
       - package: Tun2SocksKit
         product: Tun2SocksKit
