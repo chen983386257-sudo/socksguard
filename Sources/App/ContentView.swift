@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var allowLAN = false
     @State private var alwaysOn = false
     @State private var errorMessage: String?
+    @State private var diagnosticLog = ""
 
     private var isConnected: Bool {
         vpn.status == .connected || vpn.status == .connecting || vpn.status == .reasserting
@@ -94,6 +95,26 @@ struct ContentView: View {
                             .foregroundColor(.red)
                     }
                 }
+
+                Section(header: Text("Diagnostics")) {
+                    Button(diagnosticLog.isEmpty ? "Load tunnel log" : "Refresh tunnel log") {
+                        vpn.fetchTunnelLog { text in
+                            diagnosticLog = text
+                        }
+                    }
+                    if !diagnosticLog.isEmpty {
+                        ScrollView {
+                            Text(diagnosticLog)
+                                .font(.system(.caption2, design: .monospaced))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                        }
+                        .frame(maxHeight: 220)
+                        Button("Copy log") {
+                            UIPasteboard.general.string = diagnosticLog
+                        }
+                    }
+                }
             }
             .navigationTitle("SocksGuard")
             .onAppear {
@@ -122,7 +143,27 @@ struct ContentView: View {
             return
         }
         var config = SocksConfig()
-        config.host = host.trimmingCharacters(in: .whitespaces)
+        // Accept pasted values like "socks5://user:pass@1.2.3.4:1080/" gracefully:
+        // strip scheme, credentials and path, and adopt an embedded port.
+        var cleanHost = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let range = cleanHost.range(of: "://") {
+            cleanHost = String(cleanHost[range.upperBound...])
+        }
+        if let at = cleanHost.lastIndex(of: "@") {
+            cleanHost = String(cleanHost[cleanHost.index(after: at)...])
+        }
+        if let slash = cleanHost.firstIndex(of: "/") {
+            cleanHost = String(cleanHost[..<slash])
+        }
+        if !cleanHost.hasPrefix("["),
+           let colon = cleanHost.lastIndex(of: ":"),
+           let embeddedPort = Int(cleanHost[cleanHost.index(after: colon)...]) {
+            cleanHost = String(cleanHost[..<colon])
+            if port.isEmpty || port == "1080" {
+                port = String(embeddedPort)
+            }
+        }
+        config.host = cleanHost
         config.port = Int(port) ?? 1080
         config.username = username
         config.password = password

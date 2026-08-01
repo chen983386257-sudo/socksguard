@@ -135,6 +135,24 @@ final class VPNManager: ObservableObject {
         manager?.connection.stopVPNTunnel()
     }
 
+    /// Asks the running tunnel extension for its diagnostic log.
+    func fetchTunnelLog(completion: @escaping (String) -> Void) {
+        guard let session = manager?.connection as? NETunnelProviderSession,
+              status != .disconnected, status != .invalid else {
+            completion("The tunnel is not running, so its log cannot be fetched. Tap Connect first, wait ~10 seconds (even if it never shows Connected), then try again.")
+            return
+        }
+        do {
+            try session.sendProviderMessage("log".data(using: .utf8)!) { data in
+                DispatchQueue.main.async {
+                    completion(data.flatMap { String(data: $0, encoding: .utf8) } ?? "(empty log)")
+                }
+            }
+        } catch {
+            completion("Could not reach the tunnel extension: \(error.localizedDescription)")
+        }
+    }
+
     // MARK: - Live traffic stats (queried from the tunnel extension)
 
     private func startStatsPolling() {
