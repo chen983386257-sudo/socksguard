@@ -1,0 +1,25 @@
+name: Build SocksGuard.tipa
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: brew install xcodegen ldid
+
+      - name: Build and package
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload SocksGuard.tipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: SocksGuard-tipa
+          path: SocksGuard.tipa
