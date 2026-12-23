@@ -72,7 +72,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         settings.ipv6Settings = ipv6
 
         // DNS goes through the tunnel like everything else.
-        settings.dnsSettings = NEDNSSettings(servers: ["1.1.1.1", "8.8.8.8"])
+        settings.dnsSettings = NEDNSSettings(servers: ["198.18.0.2"])
         settings.mtu = 9000
 
         setTunnelNetworkSettings(settings) { [weak self] error in
@@ -217,6 +217,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             yaml += "  password: '\(password.replacingOccurrences(of: "'", with: "''"))'\n"
         }
         yaml += """
+        mapdns:
+          address: 198.18.0.2
+          port: 53
+          network: 100.64.0.0
+          netmask: 255.192.0.0
+          cache-size: 10000
+
         misc:
           task-stack-size: 24576
           tcp-buffer-size: 4096
