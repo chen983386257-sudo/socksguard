@@ -42,6 +42,8 @@ targets:
     dependencies:
       - package: Tun2SocksKit
         product: Tun2SocksKit
+      - package: Tun2SocksKit
+        product: Tun2SocksKitC
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.socksguard.ios.tunnel
