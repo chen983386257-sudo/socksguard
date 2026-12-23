@@ -1,5 +1,6 @@
 import NetworkExtension
 import Tun2SocksKit
+import Tun2SocksKitC
 
 /// Packet tunnel that routes all device traffic through a single SOCKS5 server.
 ///
