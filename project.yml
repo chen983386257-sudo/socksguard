@@ -14,7 +14,7 @@ settings:
 packages:
   Tun2SocksKit:
     url: https://github.com/EbrahimTahernejad/Tun2SocksKit
-    exact: 5.16.0
+    exactVersion: 5.16.0
 
 targets:
   SocksGuard:
