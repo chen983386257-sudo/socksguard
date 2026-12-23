@@ -3,6 +3,8 @@ workflows:
     name: Build SocksGuard.tipa
     max_build_duration: 30
     instance_type: mac_mini_m2
+    environment:
+      xcode: 16.4
     scripts:
       - name: Install build tools
         script: |
@@ -10,6 +12,11 @@ workflows:
       - name: Build and package SocksGuard.tipa
         script: |
           chmod +x build.sh
-          ./build.sh
+          set -o pipefail
+          ./build.sh 2>&1 | tee /tmp/socksguard-build.log || {
+            echo "===== ERROR LINES ====="
+            grep -n "error:" /tmp/socksguard-build.log | head -40
+            exit 1
+          }
     artifacts:
       - SocksGuard.tipa
